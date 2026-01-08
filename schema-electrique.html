@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schéma Électrique - Maison</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .piece-section {
+            background-color: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Schéma Électrique - Configuration Maison</h1>
+
+        <form id="schemaForm">
+            <!-- Disjoncteurs -->
+            <div class="form-group">
+                <label for="disjoncteurPrincipal">Disjoncteur Principal (A)</label>
+                <input type="number" id="disjoncteurPrincipal" name="disjoncteurPrincipal" value="0" min="0">
+            </div>
+
+            <div class="form-group">
+                <label for="nbDisjoncteursDivisionnaires">Nombre de Disjoncteurs Divisionnaires</label>
+                <input type="number" id="nbDisjoncteursDivisionnaires" name="nbDisjoncteursDivisionnaires" value="0" min="0">
+            </div>
+
+            <!-- Salon -->
+            <div class="piece-section">
+                <h3>Salon</h3>
+                <div class="form-group">
+                    <label for="prisesSalon">Nombre de Prises</label>
+                    <input type="number" id="prisesSalon" name="prisesSalon" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="eclairageSalon">Points d'Éclairage</label>
+                    <input type="number" id="eclairageSalon" name="eclairageSalon" value="0" min="0">
+                </div>
+            </div>
+
+            <!-- Cuisine -->
+            <div class="piece-section">
+                <h3>Cuisine</h3>
+                <div class="form-group">
+                    <label for="prisesCuisine">Nombre de Prises</label>
+                    <input type="number" id="prisesCuisine" name="prisesCuisine" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="eclairageCuisine">Points d'Éclairage</label>
+                    <input type="number" id="eclairageCuisine" name="eclairageCuisine" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="circuitSpecialCuisine">Circuits Spécialisés (four, plaques, etc.)</label>
+                    <input type="number" id="circuitSpecialCuisine" name="circuitSpecialCuisine" value="0" min="0">
+                </div>
+            </div>
+
+            <!-- Chambre 1 -->
+            <div class="piece-section">
+                <h3>Chambre 1</h3>
+                <div class="form-group">
+                    <label for="prisesChambre1">Nombre de Prises</label>
+                    <input type="number" id="prisesChambre1" name="prisesChambre1" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="eclairageChambre1">Points d'Éclairage</label>
+                    <input type="number" id="eclairageChambre1" name="eclairageChambre1" value="0" min="0">
+                </div>
+            </div>
+
+            <!-- Chambre 2 -->
+            <div class="piece-section">
+                <h3>Chambre 2</h3>
+                <div class="form-group">
+                    <label for="prisesChambre2">Nombre de Prises</label>
+                    <input type="number" id="prisesChambre2" name="prisesChambre2" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="eclairageChambre2">Points d'Éclairage</label>
+                    <input type="number" id="eclairageChambre2" name="eclairageChambre2" value="0" min="0">
+                </div>
+            </div>
+
+            <!-- Salle de bain -->
+            <div class="piece-section">
+                <h3>Salle de Bain</h3>
+                <div class="form-group">
+                    <label for="prisesSalleBain">Nombre de Prises</label>
+                    <input type="number" id="prisesSalleBain" name="prisesSalleBain" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="eclairageSalleBain">Points d'Éclairage</label>
+                    <input type="number" id="eclairageSalleBain" name="eclairageSalleBain" value="0" min="0">
+                </div>
+            </div>
+
+            <!-- Autres -->
+            <div class="form-group">
+                <label for="interrupteursDifferentiels">Interrupteurs Différentiels 30mA</label>
+                <input type="number" id="interrupteursDifferentiels" name="interrupteursDifferentiels" value="0" min="0">
+            </div>
+
+            <button type="submit">Générer le schéma</button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('schemaForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const data = {};
+
+            for (let [key, value] of formData.entries()) {
+                data[key] = parseInt(value) || 0;
+            }
+
+            // Stocker les données dans localStorage
+            localStorage.setItem('schemaElectriqueData', JSON.stringify(data));
+
+            // Rediriger vers la page de résultats
+            window.location.href = 'resultats-schema.html';
+        });
+    </script>
+</body>
+</html>

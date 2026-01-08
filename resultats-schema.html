@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Résultats - Schéma Électrique</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1400px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .result-section {
+            background-color: #f9f9f9;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            border-left: 4px solid #2196F3;
+        }
+        .result-section h3 {
+            color: #2196F3;
+            margin-bottom: 15px;
+        }
+        .appareil-item {
+            background-color: white;
+            padding: 10px 15px;
+            margin: 8px 0;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .appareil-ref {
+            font-weight: bold;
+            color: #333;
+            font-family: monospace;
+            font-size: 16px;
+            min-width: 80px;
+        }
+        .appareil-desc {
+            color: #666;
+            flex-grow: 1;
+            margin-left: 15px;
+        }
+        .summary {
+            background-color: #e8f5e9;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 20px;
+            border-left: 4px solid #4CAF50;
+        }
+        .summary h3 {
+            color: #4CAF50;
+            margin-bottom: 15px;
+        }
+        .summary p {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+        .btn-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            margin: 0 10px;
+        }
+        .btn:hover {
+            background-color: #45a049;
+        }
+        .btn-secondary {
+            background-color: #2196F3;
+        }
+        .btn-secondary:hover {
+            background-color: #0b7dda;
+        }
+        .schema-container {
+            margin: 30px 0;
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 4px;
+            border-left: 4px solid #ff9800;
+            overflow-x: auto;
+        }
+        .schema-container h2 {
+            color: #ff9800;
+            margin-bottom: 20px;
+        }
+        #svgSchema {
+            display: block;
+            margin: 0 auto;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Nomenclature des Appareils Électriques</h1>
+
+        <div class="schema-container">
+            <h2>Schéma Électrique (Arbre)</h2>
+            <div id="svgContainer"></div>
+        </div>
+
+        <div id="resultsContent"></div>
+
+        <div class="btn-container">
+            <a href="schema-electrique.html" class="btn">Modifier les données</a>
+            <a href="index.html" class="btn btn-secondary">Retour à l'accueil</a>
+        </div>
+    </div>
+
+    <script>
+        // Récupérer les données depuis localStorage
+        const dataStr = localStorage.getItem('schemaElectriqueData');
+
+        if (!dataStr) {
+            document.getElementById('resultsContent').innerHTML =
+                '<p style="text-align: center; color: #999;">Aucune donnée disponible. Veuillez remplir le formulaire d\'abord.</p>';
+            document.getElementById('svgContainer').innerHTML =
+                '<p style="text-align: center; color: #999;">Aucun schéma à afficher.</p>';
+        } else {
+            const data = JSON.parse(dataStr);
+
+            // Calculer le nombre total d'appareils
+            const totalPrises = data.prisesSalon + data.prisesCuisine + data.prisesChambre1 + data.prisesChambre2 + data.prisesSalleBain;
+            const totalEclairages = data.eclairageSalon + data.eclairageCuisine + data.eclairageChambre1 + data.eclairageChambre2 + data.eclairageSalleBain;
+            const totalCircuits = data.circuitSpecialCuisine;
+            const totalAppareils = totalPrises + totalEclairages + totalCircuits;
+
+            // Générer le SVG en arbre
+            let svgContent = '';
+
+            // Calculer combien d'équipements par disjoncteur
+            const nbDisjoncteurs = Math.max(1, data.nbDisjoncteursDivisionnaires);
+            const appareilsParDisjoncteur = Math.ceil(totalAppareils / nbDisjoncteurs);
+
+            const espacementXAppareil = 90;  // Réduit pour rapprocher les appareils sous un même disjoncteur
+            const espacementEntreDisjoncteurs = appareilsParDisjoncteur * espacementXAppareil + 200;  // Calculé dynamiquement: nb appareils * largeur + marge
+
+            // Calculer la largeur nécessaire
+            const largeurSVG = Math.max(1400, nbDisjoncteurs * espacementEntreDisjoncteurs + 400);
+            const hauteurSVG = 650;
+
+            // Niveau 1: Ligne principale d'alimentation
+            const yLignePrincipale = 80;
+            svgContent += `<line x1="100" y1="${yLignePrincipale}" x2="${largeurSVG - 100}" y2="${yLignePrincipale}" stroke="#000" stroke-width="4"/>`;
+
+            // Disjoncteur principal Q0
+            if (data.disjoncteurPrincipal > 0) {
+                const xQ0 = largeurSVG / 2;
+                svgContent += `
+                    <g>
+                        <text x="${xQ0}" y="40" font-size="18" fill="#000" text-anchor="middle" font-weight="bold">Q0 - ${data.disjoncteurPrincipal}A</text>
+                        <line x1="${xQ0}" y1="50" x2="${xQ0}" y2="${yLignePrincipale}" stroke="#000" stroke-width="3"/>
+                        <rect x="${xQ0-25}" y="55" width="50" height="20" fill="#fff" stroke="#000" stroke-width="2"/>
+                        <line x1="${xQ0-20}" y1="60" x2="${xQ0+20}" y2="70" stroke="#000" stroke-width="2"/>
+                    </g>
+                `;
+            }
+
+            // Niveau 2: Disjoncteurs divisionnaires
+            const yDisjoncteurs = 200;
+            const margeDebut = espacementEntreDisjoncteurs / 2;  // Q1 commence à mi-distance pour centrer ses appareils
+            let posXDisjoncteur = margeDebut;
+            const disjoncteurPositions = [];
+
+            for (let i = 1; i <= nbDisjoncteurs; i++) {
+                // Ligne verticale depuis la ligne principale
+                svgContent += `<line x1="${posXDisjoncteur}" y1="${yLignePrincipale}" x2="${posXDisjoncteur}" y2="${yDisjoncteurs - 40}" stroke="#000" stroke-width="2"/>`;
+
+                // Disjoncteur divisionnaire
+                svgContent += `
+                    <g>
+                        <rect x="${posXDisjoncteur-25}" y="${yDisjoncteurs - 40}" width="50" height="30" fill="#fff" stroke="#000" stroke-width="2"/>
+                        <line x1="${posXDisjoncteur-20}" y1="${yDisjoncteurs - 32}" x2="${posXDisjoncteur+20}" y2="${yDisjoncteurs - 18}" stroke="#000" stroke-width="2"/>
+                        <text x="${posXDisjoncteur}" y="${yDisjoncteurs + 5}" font-size="14" fill="#000" text-anchor="middle" font-weight="bold">Q${i}</text>
+                        <line x1="${posXDisjoncteur}" y1="${yDisjoncteurs - 10}" x2="${posXDisjoncteur}" y2="${yDisjoncteurs + 20}" stroke="#000" stroke-width="2"/>
+                    </g>
+                `;
+
+                disjoncteurPositions.push(posXDisjoncteur);
+                posXDisjoncteur += espacementEntreDisjoncteurs;
+            }
+
+            // Niveau 3: Équipements
+            let appareilIndex = {
+                prise: 0,
+                eclairage: 0,
+                circuitSpecial: 0
+            };
+
+            // Fonctions pour créer les appareils
+            function creerPrise(x, y, num) {
+                return `
+                    <g>
+                        <rect x="${x-30}" y="${y}" width="60" height="50" fill="#fff" stroke="#000" stroke-width="2"/>
+                        <circle cx="${x-10}" cy="${y+20}" r="5" fill="#000"/>
+                        <circle cx="${x+10}" cy="${y+20}" r="5" fill="#000"/>
+                        <line x1="${x-15}" y1="${y+35}" x2="${x+15}" y2="${y+35}" stroke="#000" stroke-width="2"/>
+                        <text x="${x}" y="${y+70}" font-size="12" fill="#000" text-anchor="middle" font-weight="bold">PC${num}</text>
+                    </g>
+                `;
+            }
+
+            function creerEclairage(x, y, num) {
+                return `
+                    <g>
+                        <circle cx="${x}" cy="${y+25}" r="25" fill="#fff" stroke="#000" stroke-width="2"/>
+                        <line x1="${x-12}" y1="${y+25}" x2="${x+12}" y2="${y+25}" stroke="#000" stroke-width="2"/>
+                        <line x1="${x}" y1="${y+13}" x2="${x}" y2="${y+37}" stroke="#000" stroke-width="2"/>
+                        <text x="${x}" y="${y+70}" font-size="12" fill="#000" text-anchor="middle" font-weight="bold">E${num}</text>
+                    </g>
+                `;
+            }
+
+            function creerCircuitSpecial(x, y, num) {
+                return `
+                    <g>
+                        <rect x="${x-35}" y="${y}" width="70" height="45" fill="#fff" stroke="#000" stroke-width="2"/>
+                        <text x="${x}" y="${y+30}" font-size="14" fill="#000" text-anchor="middle" font-weight="bold">CS</text>
+                        <text x="${x}" y="${y+65}" font-size="12" fill="#000" text-anchor="middle" font-weight="bold">CS${num}</text>
+                    </g>
+                `;
+            }
+
+            // Répartir les appareils sous les disjoncteurs
+            const yAppareils = 370;
+            const pieces = [
+                { nom: 'Salon', prises: data.prisesSalon, eclairages: data.eclairageSalon, circuits: 0 },
+                { nom: 'Cuisine', prises: data.prisesCuisine, eclairages: data.eclairageCuisine, circuits: data.circuitSpecialCuisine },
+                { nom: 'Chambre 1', prises: data.prisesChambre1, eclairages: data.eclairageChambre1, circuits: 0 },
+                { nom: 'Chambre 2', prises: data.prisesChambre2, eclairages: data.eclairageChambre2, circuits: 0 },
+                { nom: 'Salle de Bain', prises: data.prisesSalleBain, eclairages: data.eclairageSalleBain, circuits: 0 }
+            ];
+
+            let appareilsTotal = [];
+
+            // Créer un tableau de tous les appareils
+            pieces.forEach(piece => {
+                for (let i = 0; i < piece.prises; i++) {
+                    appareilIndex.prise++;
+                    appareilsTotal.push({ type: 'prise', num: appareilIndex.prise });
+                }
+                for (let i = 0; i < piece.eclairages; i++) {
+                    appareilIndex.eclairage++;
+                    appareilsTotal.push({ type: 'eclairage', num: appareilIndex.eclairage });
+                }
+                for (let i = 0; i < piece.circuits; i++) {
+                    appareilIndex.circuitSpecial++;
+                    appareilsTotal.push({ type: 'circuit', num: appareilIndex.circuitSpecial });
+                }
+            });
+
+            // Répartir les appareils entre les disjoncteurs
+            let appareilIdx = 0;
+            for (let d = 0; d < nbDisjoncteurs && appareilIdx < appareilsTotal.length; d++) {
+                const xDisjoncteur = disjoncteurPositions[d];
+                const appareilsPourCeDisjoncteur = Math.ceil((appareilsTotal.length - appareilIdx) / (nbDisjoncteurs - d));
+
+                let yLigneDisjoncteur = yDisjoncteurs + 20;
+
+                // Calculer l'offset pour centrer les appareils
+                const largeurGroupe = appareilsPourCeDisjoncteur * espacementXAppareil;
+                let xAppareil = xDisjoncteur - (largeurGroupe / 2) + (espacementXAppareil / 2);
+
+                for (let i = 0; i < appareilsPourCeDisjoncteur && appareilIdx < appareilsTotal.length; i++) {
+                    const appareil = appareilsTotal[appareilIdx];
+
+                    // Ligne de connexion depuis le disjoncteur vers l'appareil
+                    svgContent += `<line x1="${xDisjoncteur}" y1="${yLigneDisjoncteur}" x2="${xAppareil}" y2="${yAppareils - 30}" stroke="#000" stroke-width="1.5"/>`;
+                    svgContent += `<line x1="${xAppareil}" y1="${yAppareils - 30}" x2="${xAppareil}" y2="${yAppareils}" stroke="#000" stroke-width="2"/>`;
+
+                    // Créer l'appareil
+                    if (appareil.type === 'prise') {
+                        svgContent += creerPrise(xAppareil, yAppareils, appareil.num);
+                    } else if (appareil.type === 'eclairage') {
+                        svgContent += creerEclairage(xAppareil, yAppareils, appareil.num);
+                    } else if (appareil.type === 'circuit') {
+                        svgContent += creerCircuitSpecial(xAppareil, yAppareils, appareil.num);
+                    }
+
+                    xAppareil += espacementXAppareil;
+                    appareilIdx++;
+                }
+            }
+
+            // Créer le SVG
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="${largeurSVG}" height="${hauteurSVG}" viewBox="0 0 ${largeurSVG} ${hauteurSVG}" id="svgSchema">
+                    <rect width="${largeurSVG}" height="${hauteurSVG}" fill="#ffffff"/>
+                    ${svgContent}
+                </svg>
+            `;
+
+            document.getElementById('svgContainer').innerHTML = svg;
+
+            // Générer la nomenclature
+            let html = '';
+            let appareilCount = {
+                disjoncteur: 0,
+                differentiel: 0,
+                prise: 0,
+                eclairage: 0,
+                circuitSpecial: 0
+            };
+
+            // Protection Générale
+            if (data.disjoncteurPrincipal > 0 || data.nbDisjoncteursDivisionnaires > 0 || data.interrupteursDifferentiels > 0) {
+                html += '<div class="result-section"><h3>Protection Générale</h3>';
+
+                if (data.disjoncteurPrincipal > 0) {
+                    html += `<div class="appareil-item">
+                        <span class="appareil-ref">Q0</span>
+                        <span class="appareil-desc">Disjoncteur Principal - ${data.disjoncteurPrincipal}A</span>
+                    </div>`;
+                }
+
+                for (let i = 1; i <= data.interrupteursDifferentiels; i++) {
+                    html += `<div class="appareil-item">
+                        <span class="appareil-ref">ID${i}</span>
+                        <span class="appareil-desc">Interrupteur Différentiel 30mA</span>
+                    </div>`;
+                }
+
+                for (let i = 1; i <= data.nbDisjoncteursDivisionnaires; i++) {
+                    html += `<div class="appareil-item">
+                        <span class="appareil-ref">Q${i}</span>
+                        <span class="appareil-desc">Disjoncteur Divisionnaire</span>
+                    </div>`;
+                }
+
+                html += '</div>';
+            }
+
+            // Fonction pour ajouter les appareils d'une pièce
+            function ajouterPiece(nom, prises, eclairages, circuitsSpeciaux = 0) {
+                if (prises > 0 || eclairages > 0 || circuitsSpeciaux > 0) {
+                    html += `<div class="result-section"><h3>${nom}</h3>`;
+
+                    for (let i = 1; i <= prises; i++) {
+                        appareilCount.prise++;
+                        html += `<div class="appareil-item">
+                            <span class="appareil-ref">PC${appareilCount.prise}</span>
+                            <span class="appareil-desc">Prise de Courant - ${nom}</span>
+                        </div>`;
+                    }
+
+                    for (let i = 1; i <= eclairages; i++) {
+                        appareilCount.eclairage++;
+                        html += `<div class="appareil-item">
+                            <span class="appareil-ref">E${appareilCount.eclairage}</span>
+                            <span class="appareil-desc">Point d'Éclairage - ${nom}</span>
+                        </div>`;
+                    }
+
+                    for (let i = 1; i <= circuitsSpeciaux; i++) {
+                        appareilCount.circuitSpecial++;
+                        html += `<div class="appareil-item">
+                            <span class="appareil-ref">CS${appareilCount.circuitSpecial}</span>
+                            <span class="appareil-desc">Circuit Spécialisé - ${nom}</span>
+                        </div>`;
+                    }
+
+                    html += '</div>';
+                }
+            }
+
+            // Ajouter chaque pièce
+            ajouterPiece('Salon', data.prisesSalon, data.eclairageSalon);
+            ajouterPiece('Cuisine', data.prisesCuisine, data.eclairageCuisine, data.circuitSpecialCuisine);
+            ajouterPiece('Chambre 1', data.prisesChambre1, data.eclairageChambre1);
+            ajouterPiece('Chambre 2', data.prisesChambre2, data.eclairageChambre2);
+            ajouterPiece('Salle de Bain', data.prisesSalleBain, data.eclairageSalleBain);
+
+            // Résumé
+            html += `<div class="summary">
+                <h3>Résumé</h3>
+                <p><strong>Total Prises:</strong> ${appareilCount.prise}</p>
+                <p><strong>Total Points d'Éclairage:</strong> ${appareilCount.eclairage}</p>
+                <p><strong>Total Circuits Spécialisés:</strong> ${appareilCount.circuitSpecial}</p>
+                <p><strong>Total Disjoncteurs Divisionnaires:</strong> ${data.nbDisjoncteursDivisionnaires}</p>
+                <p><strong>Total Interrupteurs Différentiels:</strong> ${data.interrupteursDifferentiels}</p>
+            </div>`;
+
+            // Afficher les résultats
+            document.getElementById('resultsContent').innerHTML = html;
+        }
+    </script>
+</body>
+</html>
